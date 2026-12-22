@@ -1,47 +1,47 @@
 ---
 title: "Quickstart"
-description: "Begin with a guide on the fastest path to a successful outcome"
+description: "Run the Prohibitum Private FastAPI backend and React frontend locally, seed MongoDB, create your first access code, and open the access gate."
 ---
 
-Describe how someone begins using your product. What is the first thing they need to do? Are there any prerequisites?
-
-A quickstart should take someone from zero to using your product. They'll get a quick win and a sense of what they can accomplish.
+This guide walks you through running Prohibitum Private on your machine. You start MongoDB, configure and launch the FastAPI backend, optionally seed sample data, create an access code as an admin, and then open the React access gate in a browser.
 
 ## Prerequisites
 
-Before you begin, you must have:
+- **Python 3** with `pip`
+- **Node.js** and **Yarn** (the frontend declares `yarn@1.22.22` as its package manager; `npm` also works)
+- **MongoDB** running locally or reachable by URL
 
-- Requirement one (for example, Node.js 18+, a free account, an API key)
-- Requirement two (for example, a compatible device, a compatible browser, a compatible operating system)
+The repository has two folders you work in: `backend/` for the FastAPI app and `frontend/` for the React app.
 
-## Get started
+## Environment variables
 
-<Steps>
-  <Step title="Install">
-    Describe how to install your product or sign up.
+<Warning>
+  The backend falls back to insecure defaults when `JWT_SECRET_KEY` or `ADMIN_PASSWORD_HASH` is unset, and it generates a throwaway key when `ENCRYPTION_MASTER_KEY` is unset. Always set all three in any shared or production environment. Never commit them to version control.
+</Warning>
 
-    ```bash inline
-    npm install your-package
-    ```
-  </Step>
-  <Step title="Configure">
-    Describe any setup or configuration needed before first use.
+Create `backend/.env` and `frontend/.env` with these variables.
 
-    ```bash inline
-    your-cli init
-    ```
-  </Step>
-  <Step title="Run it">
-    Show the first thing a user does to see it working.
+| File | Variable | Required | Purpose |
+| --- | --- | --- | --- |
+| `backend/.env` | `MONGO_URL` | Yes | MongoDB connection string. The app fails to start without it. |
+| `backend/.env` | `DB_NAME` | Yes | Database name. Use `prohibitum_private` so it matches the seed scripts. |
+| `backend/.env` | `JWT_SECRET_KEY` | Production | Secret used to sign admin JWTs with HS256. |
+| `backend/.env` | `ADMIN_PASSWORD_HASH` | Production | bcrypt hash of the admin password. |
+| `backend/.env` | `ENCRYPTION_MASTER_KEY` | Production | Fernet key used to encrypt sensitive fields at rest. |
+| `backend/.env` | `STRIPE_SECRET_KEY` | For deposits | Stripe key used by the secure handshake. |
+| `backend/.env` | `CORS_ORIGINS` | Optional | Comma-separated list of allowed origins. Defaults to `*`. |
+| `frontend/.env` | `REACT_APP_BACKEND_URL` | Yes | Backend base URL with no trailing slash. The app appends `/api`. |
+| `frontend/.env` | `REACT_APP_STRIPE_PUBLISHABLE_KEY` | For deposits | Stripe publishable key for the handshake payment form. |
 
-    ```bash inline
-    your-cli start
-    ```
-  </Step>
-</Steps>
+Generate the secrets with Python:
 
-<Check>
-  Give people a way to get help. This could be a link to a support page, a chat with a customer support agent, or a forum for your product.
+```bash
+# Fernet key for ENCRYPTION_MASTER_KEY
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 
-  Example: Need help? Reach out to us at [support@yourcompany.com](mailto:support@yourcompany.com).
-</Check>
+# bcrypt hash for ADMIN_PASSWORD_HASH (replace the password)
+python -c "import bcrypt; print(bcrypt.hashpw(b'choose-a-strong-password', bcrypt.gensalt()).decode())"
+
+# Random value for JWT_SECRET_KEY
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+
